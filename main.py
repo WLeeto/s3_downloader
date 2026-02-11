@@ -3,6 +3,7 @@
 """
 from s3_manager import S3Manager
 from decouple import config
+from pprint import pprint
 
 
 if __name__ == "__main__":
@@ -10,6 +11,11 @@ if __name__ == "__main__":
         aws_access_key_id=config("AWS_ACCESS_KEY_ID"),
         aws_secret_access_key=config("AWS_SECRET_ACCESS_KEY"),
         endpoint_url=config("AWS_ENDPOINT_URL")
+    )
+
+    s3_manager.list_objects(
+        bucket_name="recsys-staging1-dag-results",
+        prefix="metrics/"
     )
 
     s3_manager.download_file(

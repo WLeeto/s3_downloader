@@ -83,8 +83,7 @@ class S3Manager:
             logger.info(f"Начинаем скачивание файла из бакета '{bucket_name}'")
             logger.info(f"S3 путь: {s3_file_path}")
             logger.info(f"Локальный путь: {local_file_path}")
-            
-            # Скачиваем файл
+
             self.s3_client.download_file(
                 Bucket=bucket_name,
                 Key=s3_file_path,
@@ -114,3 +113,53 @@ class S3Manager:
         except Exception as e:
             logger.error(f"Неожиданная ошибка при скачивании файла: {e}")
             return False
+
+    def list_objects(self, bucket_name: str, prefix: str = '') -> None:
+        """
+        Выводит список всех каталогов и файлов из директории в S3.
+
+        Args:
+            bucket_name: Имя S3 бакета
+            prefix: Префикс (путь к директории), например 'folder1/folder2/'
+        """
+        try:
+            logger.info(f"Получение списка объектов из бакета '{bucket_name}' с префиксом '{prefix}'")
+            
+            # Получаем список с разделителем для отображения структуры папок
+            response = self.s3_client.list_objects_v2(
+                Bucket=bucket_name, 
+                Prefix=prefix, 
+                Delimiter="/"
+            )
+            
+            # Выводим каталоги (CommonPrefixes)
+            if 'CommonPrefixes' in response:
+                logger.info(f"\nКаталоги в '{prefix}':")
+                for prefix_obj in response['CommonPrefixes']:
+                    folder_name = prefix_obj['Prefix']
+                    logger.info(f"   {folder_name}")
+            
+            # Выводим файлы (Contents)
+            if 'Contents' in response:
+                logger.info(f"\nФайлы в '{prefix}':")
+                for obj in response['Contents']:
+                    file_name = obj['Key']
+                    file_size = obj['Size']
+                    # Пропускаем сам префикс (пустую папку)
+                    if file_name != prefix:
+                        logger.info(f"   {file_name} ({file_size} байт)")
+            
+            if 'CommonPrefixes' not in response and 'Contents' not in response:
+                logger.warning(f"Директория '{prefix}' пуста или не существует")
+                logger.info(f"Директория '{prefix}' пуста или не существует")
+            
+        except ClientError as e:
+            error_code = e.response['Error']['Code']
+            if error_code == 'NoSuchBucket':
+                logger.error(f"Бакет не найден: {bucket_name}")
+            else:
+                logger.error(f"Ошибка при получении списка объектов: {e}")
+            raise
+        except Exception as e:
+            logger.error(f"Неожиданная ошибка: {e}")
+            raise
